@@ -3,10 +3,8 @@ package main
 import (
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
-	// "strings"
 )
 
 func main() {
@@ -23,53 +21,10 @@ func main() {
 }
 
 func dirTree(out io.Writer, path string, printFiles bool)error{
-	if printFiles {
-		return traverseDirectoriesAndFiles(out, path, "")
-	}else {
-		return traverseDirectories(out, path, "")
-	}
-
+		return traverseDirectoriesAndFiles(out, path, "", printFiles)
 }
 
-func traverseDirectories(out io.Writer, path, prefix string)error{
-	entries, err := os.ReadDir(path)
-	if err != nil {
-		return err
-	}
-
-	var filtered []fs.DirEntry
-	for _, entry := range entries {
-		if entry.IsDir(){
-			filtered = append(filtered, entry)
-		}
-	}
-	for i, entry := range filtered {
-		isLast := i == len(filtered) - 1
-		var graphic string
-		if isLast {
-			graphic = "└───"
-		}else {
-			graphic = "├───"
-		}
-		fmt.Fprintf(out, "%s%s%s\n", prefix, graphic, entry.Name())
-		if entry.IsDir() {
-			var newPrefix string
-			if isLast {
-				newPrefix = prefix + "\t"
-			}else {
-				newPrefix = prefix + "|   "
-			}
-			newPath := filepath.Join(path, entry.Name())
-			if err := traverseDirectories(out, newPath, newPrefix); err != nil {
-				return err
-			}
-		}
-	}
-
-	return nil
-}
-
-func traverseDirectoriesAndFiles(out io.Writer, path, prefix string)error {
+func traverseDirectoriesAndFiles(out io.Writer, path, prefix string, printFiles bool)error {
 	entries, err := os.ReadDir(path)
 	if err != nil {
 		return err
@@ -77,23 +32,21 @@ func traverseDirectoriesAndFiles(out io.Writer, path, prefix string)error {
 
 	for i, entry := range entries {
 		isLast := i == len(entries) - 1
-		var graphic string
+		graphic:="├───"
 		if isLast {
 			graphic = "└───"
-		}else {
-			graphic = "├───"
 		}
 		if entry.IsDir() {
-			var newPrefix string
+			newPrefix:=prefix + "|   "
 			if isLast {
 				newPrefix = prefix + "\t"
-			}else {
-				newPrefix = prefix + "|   "
 			}
 			newPath := filepath.Join(path, entry.Name())
 			fmt.Fprintf(out, "%s%s%s\n", prefix, graphic, entry.Name())
-			traverseDirectoriesAndFiles(out, newPath, newPrefix)
-		}else {
+			if err:=traverseDirectoriesAndFiles(out, newPath, newPrefix, printFiles); err !=nil{
+				return nil
+			}
+		}else if printFiles{
 			info, err := entry.Info()
 			if err !=nil {
 				return err
